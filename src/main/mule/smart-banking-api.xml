@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="2e8c6ca4-b941-4048-b8e3-b22a48e0dc00" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="smart-banking-apiFlow" doc:id="b880c2b4-f411-4a18-b020-92149464143c" >
+		<http:listener doc:name="Listener" doc:id="7a303d3a-4815-4a7a-b0cc-48312fba0cbf" config-ref="HTTP_Listener_config" path="/account"/>
+		<logger level="INFO" doc:name="Logger" doc:id="38a6c515-56e0-4ab8-9a51-5d0e25c6b419" message='"Fetching account details for accountNumber #[attributes.queryParams.accountNumber]"'/>
+		<ee:transform doc:name="Transform Message" doc:id="0e73bd25-8edd-401d-b5ab-885c2917fd56" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  accountNumber: attributes.queryParams.accountNumber default "Not Provided",
+  name: "Vikash",
+  balance: 50000
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="transactionFlow" doc:id="ffc3ca29-24b6-4e59-b6af-8336f2fc53e5" >
+		<http:listener doc:name="Listener" doc:id="d58b210b-ac1c-437a-86f4-6bc2f2ced285" config-ref="HTTP_Listener_config" path="/transaction"/>
+		<logger level="INFO" doc:name="Logger" doc:id="945dba10-3537-421d-be1e-f41f997a5fe7" message='"Transaction started for account #[payload.accountNumber] with amount #[payload.amount]"'/>
+		<ee:transform doc:name="Transform Message" doc:id="ed0207e7-3353-4944-b83a-18c8f1925874" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+if (payload.amount > 10000)
+{
+  status: "ALERT",
+  message: "Fraud transaction detected",
+  amount: payload.amount
+}
+else
+{
+  status: "SUCCESS",
+  message: "Transaction successful",
+  amount: payload.amount
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="af6e10e9-4b3e-4073-af82-48ded59c2f24" message='"Transaction completed with status #[payload.status]"'/>
+	</flow>
+</mule>
